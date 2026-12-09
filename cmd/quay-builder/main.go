@@ -26,6 +26,7 @@ func main() {
 	containerRuntime := os.Getenv("CONTAINER_RUNTIME")
 	dockerHost := os.Getenv("DOCKER_HOST")
 	token := os.Getenv("TOKEN")
+	buildUUID := os.Getenv("BUILD_UUID")
 	server := os.Getenv("SERVER")
 	certFile := os.Getenv("TLS_CERT_PATH")
 	insecure := os.Getenv("INSECURE")
@@ -81,8 +82,7 @@ func main() {
 	}
 
 	// Attempt to register the build job from TOKEN
-	log.Infof("registering job for registration token: %s", token)
-	buildargs, err := rpcClient.RegisterBuildJob(token)
+	buildargs, err := registerBuildJob(rpcClient, token, buildUUID)
 	if err != nil {
 		log.Fatalf("failed to register job to build manager: %s", err)
 	}
@@ -101,6 +101,17 @@ func main() {
 	}
 
 	log.Infof("done")
+}
+
+// registerBuildJob exchanges the registration token for a build job.
+// The token is a bearer credential and must never be logged.
+func registerBuildJob(client rpc.Client, token, buildUUID string) (*rpc.BuildArgs, error) {
+	if buildUUID != "" {
+		log.Infof("registering build job %s with build manager", buildUUID)
+	} else {
+		log.Infof("registering build job with build manager")
+	}
+	return client.RegisterBuildJob(token)
 }
 
 func build(dockerHost, containerRuntime string, client rpc.Client, args *rpc.BuildArgs, hbCanceller context.CancelFunc) (*rpc.BuildMetadata, error) {
